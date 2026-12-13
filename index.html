@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Video Interview System – Live Demo</title>
+<meta name="description" content="AI-powered video interview platform: webcam interview, real-time speech-to-text, emotion detection and automated candidate evaluation." />
+<style>
+:root{--bg:#0b1020;--card:#121a2f;--line:#22304f;--text:#e6ebf5;--muted:#93a1bd;--pri:#6366f1;--pri2:#06b6d4;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#1e1b4b 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#083344 0,transparent 55%),var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+a{color:#7dd3fc}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:rgba(11,16,32,.7);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:12px;align-items:center}.brand small{display:block;color:var(--muted);font-size:12px}
+.logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--pri),var(--pri2))}
+.src{font-size:14px;text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:8px}
+main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:24px}
+.screen{display:none;animation:fade .35s ease}.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{text-align:center;margin:18px auto 22px;max-width:760px}
+.hero h1{font-size:clamp(26px,4vw,40px);margin:0 0 10px;background:linear-gradient(90deg,#fff,#a5b4fc,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.setup-card{max-width:520px;margin:0 auto;display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+input,select,textarea{background:#0b1226;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);border-color:transparent}
+button{font:inherit;cursor:pointer;border-radius:10px;padding:11px 16px;border:1px solid var(--line);color:var(--text);background:#18223d;transition:.15s}
+button:hover{transform:translateY(-1px);filter:brightness(1.1)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.primary{background:linear-gradient(135deg,var(--pri),#4f46e5);border:0;font-weight:600}
+.secondary{background:#0e7490;border:0;font-weight:600}.ghost{background:transparent}
+.hint{font-size:12.5px;color:var(--muted);margin:0;text-align:center}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.features div{background:rgba(18,26,47,.6);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}.features span{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.videoWrap{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+video,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camOff{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);background:#0b1226}
+.hidden{display:none!important}
+.rec{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:999px;font-size:12px;display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+.emo{margin-top:14px}.emoHead{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}.emoHead span{color:var(--muted);font-size:12.5px}
+.bar{display:grid;grid-template-columns:90px 1fr 42px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.track{height:8px;background:#0b1226;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--pri),var(--pri2));transition:width .35s}
+.qTop{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text)}.timer.low{color:var(--bad)}
+.interviewer{display:flex;gap:12px;align-items:flex-start;margin:14px 0 8px}
+.avatar{font-size:26px;width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#312e81,#155e75)}
+.interviewer p{margin:0;font-size:18px;line-height:1.5;background:#0b1226;border:1px solid var(--line);padding:12px 14px;border-radius:4px 14px 14px 14px}
+.qTags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.qTags span,.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#1e293b;color:#cbd5e1}
+.pill.on{background:#14532d;color:#86efac}
+.ansHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+textarea{width:100%;min-height:150px;resize:vertical;line-height:1.5}
+.live{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions.center{justify-content:center;margin:20px 0}
+.feedback{margin-top:14px;border-left:3px solid var(--pri2);background:#0b1226;padding:12px 14px;border-radius:8px;font-size:14px;line-height:1.5}
+.reportHead{display:flex;justify-content:space-between;gap:20px;align-items:center}
+.reportHead h2{margin:0 0 4px}.reportHead p{color:var(--muted);margin:0 0 10px}
+.verdict{display:inline-block;padding:6px 12px;border-radius:99px;font-weight:700}
+.ring{position:relative;width:130px;height:130px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:11}.ring .bg{stroke:#0b1226}.ring .fg{stroke:url(#g);stroke:var(--pri2);stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset 1.2s ease}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;align-content:center}.ring b{font-size:34px}.ring small{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.metric small{color:var(--muted)}.metric b{display:block;font-size:24px;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+.card h3{margin:0 0 10px}.card ul{margin:0;padding-left:18px;line-height:1.7;color:#cbd5e1}
+.qr{border-top:1px solid var(--line);padding:12px 0}.qr:first-child{border-top:0}
+.qrHead{display:flex;justify-content:space-between;gap:10px}.qrHead b{font-weight:600}.score{font-weight:800}
+.qr p{color:var(--muted);margin:6px 0;font-size:14px;line-height:1.5}
+.kw{display:flex;gap:6px;flex-wrap:wrap}.kw span{font-size:12px;padding:2px 8px;border-radius:99px}.hit{background:#14532d;color:#86efac}.miss{background:#3f1d1d;color:#fca5a5}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:18px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">AI</span><div><b>AI Video Interview System</b><small>Live demo · runs in your browser</small></div></div>
+  <a class="src" href="https://github.com/rokesh-github/ai-video-interview-system" target="_blank" rel="noopener">View source</a>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section id="setup" class="screen active">
+    <div class="hero">
+      <h1>Practice a real AI video interview</h1>
+      <p>Turn on your camera and microphone, answer role-specific questions out loud, and get an instant AI evaluation: answer relevance, speaking pace, filler words, confidence and emotion analysis.</p>
+    </div>
+    <div class="card setup-card">
+      <label>Your name<input id="cname" placeholder="e.g. Priya" maxlength="40" /></label>
+      <label>Role
+        <select id="role">
+          <option value="java">Java Backend Developer (Spring Boot)</option>
+          <option value="fullstack" selected>Full Stack Developer (Java + React)</option>
+          <option value="react">React Frontend Developer</option>
+          <option value="genai">Generative AI Engineer (LLM / RAG)</option>
+        </select>
+      </label>
+      <label>Number of questions
+        <select id="qcount"><option>3</option><option selected>5</option><option>7</option></select>
+      </label>
+      <label>Difficulty
+        <select id="level"><option value="easy">Fresher</option><option value="medium" selected>Intermediate</option><option value="hard">Advanced</option></select>
+      </label>
+      <button id="startBtn" class="primary">Start interview</button>
+      <p class="hint">Works best in Chrome or Edge. Your video and voice never leave your device — all analysis runs locally in the browser.</p>
+    </div>
+    <div class="features">
+      <div><b>🎥 Video interview</b><span>Webcam + mic with the AI interviewer reading each question aloud.</span></div>
+      <div><b>🗣️ Speech analysis</b><span>Real-time speech-to-text, words per minute and filler-word detection.</span></div>
+      <div><b>😊 Emotion detection</b><span>Face expression model tracks confidence and nervousness live.</span></div>
+      <div><b>🤖 AI evaluation</b><span>Scores each answer on relevance, depth and communication.</span></div>
+    </div>
+  </section>
+
+  <!-- INTERVIEW -->
+  <section id="interview" class="screen">
+    <div class="grid">
+      <div class="card videoCard">
+        <div class="videoWrap">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+          <div id="camOff" class="camOff hidden">Camera unavailable — continuing with voice/text only.</div>
+          <div class="rec"><span class="dot"></span><span id="recLabel">Live</span></div>
+        </div>
+        <div class="emo">
+          <div class="emoHead"><b>Emotion analysis</b><span id="faceStatus">Loading face model…</span></div>
+          <div id="emoBars"></div>
+        </div>
+      </div>
+      <div class="card qCard">
+        <div class="qTop"><span id="qNum">Question 1 / 5</span><span id="timer" class="timer">02:00</span></div>
+        <div class="interviewer"><span class="avatar">🤖</span><p id="qText">…</p></div>
+        <div class="qTags" id="qTopic"></div>
+        <div class="answer">
+          <div class="ansHead"><b>Your answer</b><span id="micStatus" class="pill">Mic off</span></div>
+          <textarea id="transcript" placeholder="Click “Start answering” and speak — your words appear here live. You can also type."></textarea>
+          <div class="live"><span>Words: <b id="wc">0</b></span><span>Pace: <b id="wpm">0</b> wpm</span><span>Fillers: <b id="fill">0</b></span></div>
+        </div>
+        <div class="actions">
+          <button id="repeatBtn" class="ghost">🔊 Repeat question</button>
+          <button id="answerBtn" class="primary">🎙️ Start answering</button>
+          <button id="nextBtn" class="secondary">Submit &amp; next →</button>
+        </div>
+        <div id="feedback" class="feedback hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="report" class="screen">
+    <div class="card reportHead">
+      <div>
+        <h2 id="rTitle">Interview report</h2>
+        <p id="rSub"></p>
+        <div id="verdict" class="verdict"></div>
+      </div>
+      <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle id="ringFg" cx="60" cy="60" r="52" class="fg"/></svg><div><b id="overall">0</b><small>/100</small></div></div>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="two">
+      <div class="card"><h3>Strengths</h3><ul id="strengths"></ul></div>
+      <div class="card"><h3>Areas to improve</h3><ul id="improve"></ul></div>
+    </div>
+    <div class="card"><h3>Question-by-question evaluation</h3><div id="qResults"></div></div>
+    <div class="actions center">
+      <button id="downloadBtn" class="secondary">⬇ Download report (JSON)</button>
+      <button id="restartBtn" class="primary">Start a new interview</button>
+    </div>
+  </section>
+</main>
+
+<footer>Built by <a href="https://github.com/rokesh-github" target="_blank" rel="noopener">G V Rokesh Raj</a> · Java · Spring Boot · React · Generative AI</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js" defer></script>
+<script>
+window.addEventListener("DOMContentLoaded",()=>{
+// Question bank used by the in-browser question generator.
+// Each question has the topic, the key concepts a strong answer should cover, and a model answer summary.
+window.QUESTION_BANK = {
+  common: [
+    { topic: "Introduction", q: "Tell me about yourself and the project you are most proud of.",
+      kw: ["project", "built", "team", "technology", "learned", "role", "problem", "result"],
+      ideal: "A 60–90 second story: background, one strong project, your exact role, the tech used, a measurable result and what you learned." },
+    { topic: "Behavioural", q: "Describe a difficult bug you fixed. How did you find the root cause?",
+      kw: ["debug", "logs", "reproduce", "root cause", "fix", "test", "breakpoint", "prevent"],
+      ideal: "Use STAR: situation, how you reproduced it, logs/breakpoints to isolate the root cause, the fix, the test you added to prevent regressions." },
+    { topic: "Teamwork", q: "How do you use Git and GitHub when working in a team?",
+      kw: ["branch", "pull request", "commit", "merge", "review", "conflict", "main", "rebase"],
+      ideal: "Feature branches, small meaningful commits, pull requests with code review, resolving merge conflicts, keeping main deployable." }
+  ],
+  java: [
+    { topic: "Core Java", q: "What are the four pillars of OOP? Give a Java example of each.",
+      kw: ["encapsulation", "inheritance", "polymorphism", "abstraction", "interface", "private", "override", "extends"],
+      ideal: "Encapsulation (private fields + getters/setters), inheritance (extends), polymorphism (overloading/overriding), abstraction (abstract classes/interfaces)." },
+    { topic: "Core Java", q: "Explain the difference between HashMap and ConcurrentHashMap.",
+      kw: ["thread", "synchronized", "null", "segment", "lock", "concurrent", "performance", "bucket"],
+      ideal: "HashMap is not thread-safe and allows one null key; ConcurrentHashMap is thread-safe using fine-grained locking/CAS per bucket, no null keys, better concurrency than synchronized maps." },
+    { topic: "Spring Boot", q: "How does dependency injection work in Spring Boot?",
+      kw: ["bean", "container", "autowired", "constructor", "component", "ioc", "service", "loose coupling"],
+      ideal: "The IoC container creates and manages beans (@Component/@Service/@Repository) and injects dependencies, preferably via constructor injection, giving loose coupling and testability." },
+    { topic: "REST APIs", q: "How would you design a REST API for a user management module?",
+      kw: ["get", "post", "put", "delete", "status code", "dto", "validation", "controller", "exception"],
+      ideal: "Resource URLs (/api/users/{id}), proper HTTP verbs and status codes, DTOs with validation, @RestController + service + repository layers, global exception handling, pagination." },
+    { topic: "Security", q: "How does JWT authentication work with Spring Security?",
+      kw: ["token", "login", "signature", "header", "filter", "stateless", "expiry", "bearer"],
+      ideal: "User logs in, server issues a signed JWT with claims and expiry; client sends it as a Bearer token; a security filter validates the signature and sets the authentication — stateless sessions." },
+    { topic: "Database", q: "What is the difference between JDBC and JPA/Hibernate?",
+      kw: ["sql", "orm", "entity", "connection", "query", "mapping", "boilerplate", "transaction"],
+      ideal: "JDBC is low-level: you write SQL and manage connections/result sets. JPA/Hibernate is an ORM that maps entities to tables, reduces boilerplate and manages transactions and caching." },
+    { topic: "Database", q: "How would you optimise a slow MySQL query?",
+      kw: ["index", "explain", "join", "select", "where", "limit", "normalize", "n+1"],
+      ideal: "Run EXPLAIN, add the right indexes, avoid SELECT *, filter early, optimise joins, paginate with LIMIT, avoid N+1 queries from the ORM." }
+  ],
+  react: [
+    { topic: "React", q: "What is the virtual DOM and why does React use it?",
+      kw: ["diff", "reconciliation", "render", "performance", "update", "real dom", "state", "component"],
+      ideal: "A lightweight in-memory tree; on state change React re-renders, diffs (reconciliation) and applies only the minimal changes to the real DOM." },
+    { topic: "React Hooks", q: "Explain useState and useEffect with an example.",
+      kw: ["state", "render", "side effect", "dependency", "array", "cleanup", "fetch", "setter"],
+      ideal: "useState stores component state and triggers re-render via its setter; useEffect runs side effects (fetching, subscriptions) after render, controlled by a dependency array, with optional cleanup." },
+    { topic: "React", q: "How do you share state between components that are far apart in the tree?",
+      kw: ["props", "lift", "context", "redux", "store", "provider", "drilling", "global"],
+      ideal: "Lift state up for nearby components; for distant ones use Context API or a store (Redux/Zustand) to avoid prop drilling." },
+    { topic: "Frontend", q: "How do you make a web page responsive?",
+      kw: ["media query", "flexbox", "grid", "mobile", "viewport", "breakpoint", "tailwind", "bootstrap"],
+      ideal: "Mobile-first layout with Flexbox/Grid, relative units, viewport meta tag, media queries/breakpoints, or utility frameworks like Tailwind/Bootstrap." },
+    { topic: "Integration", q: "How does your React frontend talk to a Spring Boot backend?",
+      kw: ["fetch", "axios", "json", "rest", "cors", "async", "token", "error"],
+      ideal: "HTTP calls with fetch/axios to REST endpoints exchanging JSON, async/await with loading and error states, CORS configured on the backend, JWT sent in the Authorization header." }
+  ],
+  genai: [
+    { topic: "GenAI", q: "What is Retrieval-Augmented Generation and why is it useful?",
+      kw: ["retrieve", "documents", "embedding", "vector", "context", "llm", "hallucination", "chunk"],
+      ideal: "RAG retrieves relevant document chunks (via embeddings and a vector database) and gives them to the LLM as context, so answers are grounded in your data and hallucinations are reduced." },
+    { topic: "GenAI", q: "How do embeddings and vector databases work?",
+      kw: ["vector", "similarity", "cosine", "semantic", "chromadb", "dimension", "nearest", "index"],
+      ideal: "An embedding model turns text into numeric vectors where similar meaning is close together; a vector DB (e.g. ChromaDB) indexes them and returns nearest neighbours by cosine similarity." },
+    { topic: "GenAI", q: "How would you evaluate whether an LLM answer is correct and grounded?",
+      kw: ["groundedness", "relevance", "judge", "dataset", "citation", "metric", "human", "context"],
+      ideal: "Use a test dataset, check retrieval hit rate, LLM-as-a-judge for relevance and groundedness against the retrieved context, citations, plus human review — automated metrics are signals, not proof." },
+    { topic: "Prompting", q: "What prompt engineering techniques do you use to get reliable outputs?",
+      kw: ["instruction", "example", "few-shot", "format", "json", "role", "context", "temperature"],
+      ideal: "Clear instructions and role, relevant context, few-shot examples, a required output format such as JSON, constraints like 'answer only from the context', and low temperature for factual tasks." },
+    { topic: "Agents", q: "What is an AI agent, and how does LangGraph help build one?",
+      kw: ["state", "node", "graph", "tool", "loop", "retry", "workflow", "decision"],
+      ideal: "An agent is an LLM-driven workflow that decides steps and uses tools; LangGraph models it as a state graph of nodes and conditional edges, enabling loops like evaluate-then-retry." }
+  ]
+};
+
+window.ROLE_MIX = {
+  java: ["java"],
+  react: ["react"],
+  fullstack: ["java", "react"],
+  genai: ["genai", "java"]
+};
+
+// AI Video Interview System — in-browser demo.
+// Webcam + microphone, AI interviewer voice, live speech-to-text, face-expression (emotion) analysis
+// and automated answer evaluation. Everything runs locally; nothing is uploaded.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/";
+  const EMOTIONS = ["neutral", "happy", "surprised", "fearful", "sad", "angry", "disgusted"];
+  const FILLERS = ["um", "uh", "erm", "like", "basically", "actually", "you know", "i mean", "so yeah", "kind of", "sort of"];
+  const TIME = { easy: 150, medium: 120, hard: 90 };
+
+  const S = { name: "", role: "", level: "medium", questions: [], i: 0, results: [], stream: null,
+    faceReady: false, faceTimer: null, emo: null, frames: 0, faceFrames: 0, allEmo: zeroEmo(), allFrames: 0, allFace: 0,
+    rec: null, listening: false, speakStart: 0, speakMs: 0, tLeft: 0, tick: null };
+
+  function zeroEmo() { return Object.fromEntries(EMOTIONS.map((e) => [e, 0])); }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const show = (id) => { document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active")); $(id).classList.add("active"); window.scrollTo(0, 0); };
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // ---------- Question generator ----------
+  function generateQuestions(role, n, level) {
+    const B = window.QUESTION_BANK;
+    const pool = shuffle(window.ROLE_MIX[role].flatMap((k) => B[k]));
+    const common = shuffle(B.common.slice(1));
+    const list = [B.common[0], ...pool.slice(0, n - 2), common[0]].slice(0, n);
+    const prefix = { easy: "", medium: "", hard: "In depth, and with a real example: " };
+    return list.map((q) => ({ ...q, text: prefix[level] + q.q }));
+  }
+
+  // ---------- Emotion bars ----------
+  function renderBars(vals) {
+    $("emoBars").innerHTML = EMOTIONS.map((e) => {
+      const v = Math.round((vals?.[e] || 0) * 100);
+      return `<div class="bar"><span>${e}</span><div class="track"><div class="fill" style="width:${v}%"></div></div><span>${v}%</span></div>`;
+    }).join("");
+  }
+
+  async function loadFaceModels() {
+    try {
+      for (let t = 0; t < 50 && !window.faceapi; t++) await new Promise((r) => setTimeout(r, 100));
+      if (!window.faceapi) throw new Error("face-api not loaded");
+      await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+      await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+      S.faceReady = true;
+      $("faceStatus").textContent = "Face model ready";
+    } catch (e) {
+      console.warn(e);
+      $("faceStatus").textContent = "Emotion model unavailable — scoring uses speech only";
+    }
+  }
+
+  function startFaceLoop() {
+    const video = $("video"), canvas = $("overlay"), ctx = canvas.getContext("2d");
+    clearInterval(S.faceTimer);
+    S.faceTimer = setInterval(async () => {
+      if (!S.faceReady || !S.stream || video.readyState < 2) return;
+      const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })).withFaceExpressions();
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      S.frames++; S.allFrames++;
+      if (!det) { $("faceStatus").textContent = "No face detected — look at the camera"; return; }
+      S.faceFrames++; S.allFace++;
+      const b = det.detection.box;
+      ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.width, b.height);
+      const ex = det.expressions;
+      EMOTIONS.forEach((e) => { S.emo[e] += ex[e] || 0; S.allEmo[e] += ex[e] || 0; });
+      const top = EMOTIONS.reduce((a, e) => (ex[e] > ex[a] ? e : a), "neutral");
+      $("faceStatus").textContent = `Face detected · ${top}`;
+      renderBars(ex);
+    }, 400);
+  }
+
+  // ---------- Speech ----------
+  function setupSpeech() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { $("micStatus").textContent = "Speech-to-text not supported — type your answer"; $("answerBtn").disabled = true; return; }
+    const rec = new SR();
+    rec.continuous = true; rec.interimResults = true; rec.lang = "en-IN";
+    let base = "";
+    rec.onstart = () => { base = $("transcript").value ? $("transcript").value.trim() + " " : ""; };
+    rec.onresult = (ev) => {
+      let fin = "", interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        ev.results[i].isFinal ? (fin += t + " ") : (interim += t);
+      }
+      if (fin) base += fin;
+      $("transcript").value = (base + interim).replace(/\s+/g, " ").trimStart();
+      updateLive();
+    };
+    rec.onend = () => { if (S.listening) { try { rec.start(); } catch (_) {} } };
+    rec.onerror = (e) => { if (e.error === "not-allowed") { stopListening(); $("micStatus").textContent = "Mic blocked — type your answer"; } };
+    S.rec = rec;
+  }
+  function startListening() {
+    if (!S.rec) return;
+    S.listening = true; S.speakStart = Date.now();
+    try { S.rec.start(); } catch (_) {}
+    $("micStatus").textContent = "Listening…"; $("micStatus").classList.add("on");
+    $("answerBtn").textContent = "⏸ Pause";
+  }
+  function stopListening() {
+    if (S.listening) S.speakMs += Date.now() - S.speakStart;
+    S.listening = false;
+    try { S.rec && S.rec.stop(); } catch (_) {}
+    $("micStatus").textContent = "Mic off"; $("micStatus").classList.remove("on");
+    $("answerBtn").textContent = "🎙️ Start answering";
+  }
+
+  function words(t) { return (t.toLowerCase().match(/[a-z0-9+#.'-]+/g) || []); }
+  function countFillers(t) {
+    const s = " " + t.toLowerCase().replace(/[^a-z\s']/g, " ").replace(/\s+/g, " ") + " ";
+    return FILLERS.reduce((n, f) => n + (s.split(" " + f + " ").length - 1), 0);
+  }
+  function updateLive() {
+    const t = $("transcript").value, wc = words(t).length;
+    const ms = S.speakMs + (S.listening ? Date.now() - S.speakStart : 0);
+    $("wc").textContent = wc;
+    $("wpm").textContent = ms > 4000 ? Math.round(wc / (ms / 60000)) : 0;
+    $("fill").textContent = countFillers(t);
+  }
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1; u.pitch = 1; u.lang = "en-US";
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- Interview flow ----------
+  function showQuestion() {
+    const q = S.questions[S.i];
+    S.emo = zeroEmo(); S.frames = 0; S.faceFrames = 0; S.speakMs = 0;
+    $("qNum").textContent = `Question ${S.i + 1} / ${S.questions.length}`;
+    $("qText").textContent = q.text;
+    $("qTopic").innerHTML = `<span>${esc(q.topic)}</span><span>${esc(S.level === "easy" ? "Fresher" : S.level === "hard" ? "Advanced" : "Intermediate")}</span>`;
+    $("transcript").value = ""; updateLive();
+    $("feedback").classList.add("hidden");
+    $("nextBtn").textContent = S.i === S.questions.length - 1 ? "Submit & finish ✓" : "Submit & next →";
+    $("nextBtn").disabled = false;
+    speak(q.text);
+    S.tLeft = TIME[S.level];
+    clearInterval(S.tick);
+    renderTimer();
+    S.tick = setInterval(() => { S.tLeft--; renderTimer(); if (S.listening) updateLive(); if (S.tLeft <= 0) submit(); }, 1000);
+  }
+  function renderTimer() {
+    const m = Math.floor(Math.max(S.tLeft, 0) / 60), s = Math.max(S.tLeft, 0) % 60;
+    $("timer").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    $("timer").classList.toggle("low", S.tLeft <= 15);
+  }
+
+  // ---------- AI evaluation ----------
+  function evaluate(q, answer, emoSum, frames, faceFrames, speakMs) {
+    const w = words(answer), wc = w.length, text = " " + w.join(" ") + " ";
+    const hits = q.kw.filter((k) => k.split(" ").every((part) => text.includes(" " + part.slice(0, Math.max(4, part.length - 2)))));
+    const coverage = hits.length / q.kw.length;
+    const relevance = Math.min(100, Math.round((coverage / 0.6) * 100));
+    const depth = wc === 0 ? 0 : Math.round(100 * Math.min(1, wc / 90) * (wc > 260 ? 0.85 : 1));
+    const fillers = countFillers(answer);
+    const wpm = speakMs > 4000 ? Math.round(wc / (speakMs / 60000)) : null;
+    let comm = wc === 0 ? 0 : 100 - Math.min(40, (fillers / Math.max(wc, 1)) * 400);
+    if (wpm !== null && (wpm < 90 || wpm > 180)) comm -= 15;
+    comm = Math.max(0, Math.round(comm));
+    let confidence = null, dominant = "n/a";
+    if (faceFrames > 0) {
+      const avg = Object.fromEntries(EMOTIONS.map((e) => [e, emoSum[e] / faceFrames]));
+      const pos = avg.neutral + avg.happy;
+      const presence = faceFrames / Math.max(frames, 1);
+      confidence = Math.round(Math.min(100, (pos * 0.8 + presence * 0.2) * 100));
+      dominant = EMOTIONS.reduce((a, e) => (avg[e] > avg[a] ? e : a), "neutral");
+    }
+    const parts = [[relevance, 0.5], [depth, 0.2], [comm, 0.15]];
+    if (confidence !== null) parts.push([confidence, 0.15]);
+    const wsum = parts.reduce((s, p) => s + p[1], 0);
+    const score = wc === 0 ? 0 : Math.round(parts.reduce((s, p) => s + p[0] * p[1], 0) / wsum);
+    const missed = q.kw.filter((k) => !hits.includes(k));
+    let fb;
+    if (wc === 0) fb = "No answer was recorded for this question.";
+    else if (score >= 80) fb = "Strong answer — clear, relevant and well structured.";
+    else if (score >= 60) fb = `Good answer. To make it stronger, also mention: ${missed.slice(0, 3).join(", ")}.`;
+    else fb = `This answer needs more depth. Cover key concepts such as ${missed.slice(0, 4).join(", ")}, and give a concrete example.`;
+    if (wc > 0 && wc < 40) fb += " It was quite short — aim for 60–150 words.";
+    if (fillers >= 4) fb += ` You used ${fillers} filler words; pause briefly instead.`;
+    return { topic: q.topic, question: q.text, answer, words: wc, wpm, fillers, hits, missed, relevance, depth, communication: comm, confidence, dominant, score, feedback: fb, ideal: q.ideal };
+  }
+
+  function submit() {
+    if ($("nextBtn").disabled) return;
+    $("nextBtn").disabled = true;
+    stopListening(); clearInterval(S.tick); speechSynthesis && speechSynthesis.cancel();
+    const q = S.questions[S.i];
+    const r = evaluate(q, $("transcript").value.trim(), S.emo, S.frames, S.faceFrames, S.speakMs);
+    S.results.push(r);
+    const f = $("feedback");
+    f.innerHTML = `<b>AI evaluation: ${r.score}/100</b><br>${esc(r.feedback)}`;
+    f.classList.remove("hidden");
+    setTimeout(() => { S.i++; S.i < S.questions.length ? showQuestion() : finish(); }, 2200);
+  }
+
+  function finish() {
+    clearInterval(S.faceTimer);
+    if (S.stream) S.stream.getTracks().forEach((t) => t.stop());
+    const R = S.results, n = R.length;
+    const avg = (k) => { const v = R.map((r) => r[k]).filter((x) => x !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+    const overall = avg("score");
+    const totalWords = R.reduce((a, r) => a + r.words, 0), totalFill = R.reduce((a, r) => a + r.fillers, 0);
+    const wpms = R.map((r) => r.wpm).filter(Boolean);
+    const wpm = wpms.length ? Math.round(wpms.reduce((a, b) => a + b, 0) / wpms.length) : null;
+    const conf = avg("confidence");
+    const domEmo = S.allFace ? EMOTIONS.reduce((a, e) => (S.allEmo[e] > S.allEmo[a] ? e : a), "neutral") : "n/a";
+    const eye = S.allFrames ? Math.round((S.allFace / S.allFrames) * 100) : null;
+
+    $("rTitle").textContent = `Interview report${S.name ? " — " + S.name : ""}`;
+    $("rSub").textContent = `${$("role").selectedOptions[0].text} · ${n} questions · ${new Date().toLocaleString()}`;
+    const v = $("verdict");
+    const [label, color] = overall >= 75 ? ["Recommended for next round", "#14532d"] : overall >= 55 ? ["Consider — needs some improvement", "#713f12"] : ["Not ready yet — keep practising", "#7f1d1d"];
+    v.textContent = label; v.style.background = color;
+    $("overall").textContent = overall;
+    setTimeout(() => { $("ringFg").style.strokeDashoffset = 327 - (327 * overall) / 100; }, 50);
+
+    const m = [
+      ["Answer relevance", avg("relevance") + "%"], ["Depth", avg("depth") + "%"], ["Communication", avg("communication") + "%"],
+      ["Confidence (video)", conf === null ? "n/a" : conf + "%"], ["Speaking pace", wpm ? wpm + " wpm" : "n/a"],
+      ["Filler words", totalFill], ["Face on camera", eye === null ? "n/a" : eye + "%"], ["Dominant emotion", domEmo]
+    ];
+    $("metrics").innerHTML = m.map(([k, val]) => `<div class="metric"><small>${k}</small><b>${esc(val)}</b></div>`).join("");
+
+    const strengths = [], improve = [];
+    if (avg("relevance") >= 70) strengths.push("Answers covered the key technical concepts.");
+    else improve.push("Cover more core concepts in each answer — use the missed keywords below as a checklist.");
+    if (avg("depth") >= 70) strengths.push("Good level of detail and explanation.");
+    else improve.push("Give longer, structured answers (definition → how it works → real example).");
+    if (totalFill <= n) strengths.push("Very few filler words — fluent delivery.");
+    else improve.push(`Reduce filler words (${totalFill} detected). Pause instead of saying “um” or “like”.`);
+    if (wpm && wpm >= 110 && wpm <= 160) strengths.push(`Comfortable speaking pace (${wpm} wpm).`);
+    else if (wpm) improve.push(`Adjust your pace (${wpm} wpm); 110–160 wpm is ideal.`);
+    if (conf !== null && conf >= 70) strengths.push("Calm, confident facial expressions on camera.");
+    else if (conf !== null) improve.push("Look at the camera and keep a relaxed, confident expression.");
+    if (!strengths.length) strengths.push("You completed the full interview — great practice!");
+    if (!improve.length) improve.push("Keep practising with harder questions to stay sharp.");
+    $("strengths").innerHTML = strengths.map((s) => `<li>${esc(s)}</li>`).join("");
+    $("improve").innerHTML = improve.map((s) => `<li>${esc(s)}</li>`).join("");
+
+    $("qResults").innerHTML = R.map((r, i) => `
+      <div class="qr">
+        <div class="qrHead"><b>Q${i + 1}. ${esc(r.question)}</b><span class="score" style="color:${r.score >= 75 ? "#4ade80" : r.score >= 55 ? "#fbbf24" : "#f87171"}">${r.score}/100</span></div>
+        <p><b>Your answer:</b> ${r.answer ? esc(r.answer) : "<i>(no answer)</i>"}</p>
+        <p><b>AI feedback:</b> ${esc(r.feedback)}</p>
+        <div class="kw">${r.hits.map((k) => `<span class="hit">✓ ${esc(k)}</span>`).join("")}${r.missed.map((k) => `<span class="miss">✗ ${esc(k)}</span>`).join("")}</div>
+        <p><b>Model answer:</b> ${esc(r.ideal)}</p>
+      </div>`).join("");
+    S.report = { candidate: S.name || null, role: $("role").value, level: S.level, overall, verdict: label, metrics: Object.fromEntries(m), questions: R };
+    show("report");
+  }
+
+  // ---------- Wire up ----------
+  $("startBtn").onclick = async () => {
+    S.name = $("cname").value.trim(); S.role = $("role").value; S.level = $("level").value;
+    S.questions = generateQuestions(S.role, +$("qcount").value, S.level);
+    S.i = 0; S.results = []; S.allEmo = zeroEmo(); S.allFrames = 0; S.allFace = 0;
+    $("startBtn").disabled = true; $("startBtn").textContent = "Starting camera…";
+    try {
+      S.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
+      $("video").srcObject = S.stream; $("camOff").classList.add("hidden");
+    } catch (e) {
+      S.stream = null; $("camOff").classList.remove("hidden");
+    }
+    $("startBtn").disabled = false; $("startBtn").textContent = "Start interview";
+    renderBars(null);
+    show("interview");
+    if (!S.faceReady) loadFaceModels().then(startFaceLoop); else startFaceLoop();
+    if (!S.rec) setupSpeech();
+    showQuestion();
+  };
+  $("answerBtn").onclick = () => (S.listening ? stopListening() : startListening());
+  $("nextBtn").onclick = submit;
+  $("repeatBtn").onclick = () => speak(S.questions[S.i].text);
+  $("transcript").addEventListener("input", updateLive);
+  $("restartBtn").onclick = () => show("setup");
+  $("downloadBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(S.report, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "interview-report.json"; a.click();
+  };
+})();
+
+});
+</script>
+</body>
+</html>
